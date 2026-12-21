@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Windows;
+using MajdataSync.Sinmai;
 using Microsoft.Win32;
 
 namespace MajdataSync;
@@ -45,6 +46,7 @@ internal sealed class AppController : IDisposable
         });
         await SendSettingsAsync(firstRun: !_settings.FirstRunCompleted);
         await SendStateAsync();
+        await SendSinmaiStatusAsync();
         await LoadCachedCatalogAsync();
         await SendAsync("networkNode", new
         {
@@ -177,6 +179,24 @@ internal sealed class AppController : IDisposable
                 break;
             case "openSite":
                 OpenUrl(payload);
+                break;
+            case "sinmaiStatus":
+                await SendSinmaiStatusAsync();
+                break;
+            case "chooseSinmaiFolder":
+                await ChooseSinmaiFolderAsync();
+                break;
+            case "detectSinmaiFolder":
+                await DetectSinmaiFolderAsync();
+                break;
+            case "saveSinmaiSettings":
+                await SaveSinmaiSettingsAsync(payload);
+                break;
+            case "convertToSinmai":
+                await ConvertToSinmaiAsync(payload);
+                break;
+            case "convertAllToSinmai":
+                await ConvertAllToSinmaiAsync();
                 break;
             case "completeTour":
                 _settings.FirstRunCompleted = true;
@@ -1945,6 +1965,306 @@ internal sealed class AppController : IDisposable
         if (dialog.ShowDialog(_window) == true)
         {
             await SendAsync("zipPicked", new { path = dialog.FileName });
+        }
+    }
+
+    private SinmaiSettings BuildSinmaiSettings() => new()
+    {
+        GameRoot = _settings.SinmaiGameRoot,
+        AssetDir = _settings.SinmaiAssetDir,
+        VersionId = _settings.SinmaiVersionId,
+        VersionName = _settings.SinmaiVersionName,
+        GenreId = _settings.SinmaiGenreId,
+        MusicVersion = _settings.SinmaiMusicVersion,
+        ConvertVideo = _settings.SinmaiConvertVideo,
+        EnableLocalJacket = _settings.SinmaiEnableLocalJacket
+    };
+
+    private async Task SendSinmaiStatusAsync()
+    {
+        var root = _settings.SinmaiGameRoot;
+        var detected = root is not null && SinmaiDetector.IsGameRoot(root);
+        await SendAsync("sinmaiStatus", new SinmaiStatus
+        {
+            Detected = detected,
+            GameRoot = detected ? root : null,
+            StreamingAssets = detected ? SinmaiDetector.StreamingAssets(root!) : null,
+            Error = root is not null && !detected ? "目录中没有找到 Sinmai_Data/StreamingAssets" : null,
+            AssetDir = _settings.SinmaiAssetDir,
+            VersionId = _settings.SinmaiVersionId,
+            VersionName = _settings.SinmaiVersionName,
+            AquaMaiInstalled = detected && SinmaiDetector.HasAquaMai(root!),
+            InstalledCount = _settings.SinmaiInstalled.Count
+        });
+    }
+
+    private async Task ChooseSinmaiFolderAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "选择 Sinmai 游戏目录（含 Sinmai.exe 或 Sinmai_Data 的文件夹）",
+            Multiselect = false,
+            InitialDirectory = _settings.SinmaiGameRoot ??
+                               Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+        };
+        if (dialog.ShowDialog(_window) != true)
+        {
+            return;
+        }
+
+        var root = SinmaiDetector.Normalize(dialog.FolderName);
+        if (root is null)
+        {
+            await SendAsync("toast", new
+            {
+                kind = "error",
+                message = "没有识别到 Sinmai 目录。请选择包含 Sinmai.exe 或 Sinmai_Data\\StreamingAssets 的文件夹。"
+            });
+            return;
+        }
+
+        _settings.SinmaiGameRoot = root;
+        SettingsStore.Save(_settings);
+        await SendSinmaiStatusAsync();
+        await SendAsync("toast", new { kind = "success", message = "已选择 Sinmai 目录：" + root });
+    }
+
+    private async Task DetectSinmaiFolderAsync()
+    {
+        var hint = _settings.SinmaiGameRoot ??
+                   _settings.LastRootPath ??
+                   Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var root = SinmaiDetector.DetectNearby(hint);
+        if (root is null)
+        {
+            await SendAsync("toast", new
+            {
+                kind = "warning",
+                message = "没有自动找到 Sinmai，请手动选择游戏目录。"
+            });
+            return;
+        }
+
+        _settings.SinmaiGameRoot = root;
+        SettingsStore.Save(_settings);
+        await SendSinmaiStatusAsync();
+        await SendAsync("toast", new { kind = "success", message = "已识别 Sinmai 目录：" + root });
+    }
+
+    private async Task SaveSinmaiSettingsAsync(JsonElement payload)
+    {
+        var assetDir = GetString(payload, "assetDir");
+        if (assetDir.Length > 0)
+        {
+            _settings.SinmaiAssetDir = assetDir.Trim().ToUpperInvariant();
+        }
+
+        var versionId = GetInt(payload, "versionId", _settings.SinmaiVersionId);
+        if (versionId > 0)
+        {
+            _settings.SinmaiVersionId = versionId;
+        }
+
+        var versionName = GetString(payload, "versionName");
+        if (versionName.Length > 0)
+        {
+            _settings.SinmaiVersionName = versionName;
+        }
+
+        var genreId = GetInt(payload, "genreId", _settings.SinmaiGenreId);
+        if (genreId > 0)
+        {
+            _settings.SinmaiGenreId = genreId;
+        }
+
+        _settings.SinmaiConvertVideo = GetBool(payload, "convertVideo", _settings.SinmaiConvertVideo);
+        _settings.SinmaiEnableLocalJacket = GetBool(payload, "enableLocalJacket", _settings.SinmaiEnableLocalJacket);
+        SettingsStore.Save(_settings);
+        await SendSinmaiStatusAsync();
+    }
+
+    private string AcbTemplatePath()
+    {
+        var beside = Path.Combine(AppContext.BaseDirectory, "acb-template.acb");
+        return File.Exists(beside) ? beside : Path.Combine(AppContext.BaseDirectory, "libs", "acb-template.acb");
+    }
+
+    private async Task ConvertToSinmaiAsync(JsonElement payload)
+    {
+        if (!EnsureReady() || _folder is null || _operationRunning)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_settings.SinmaiGameRoot) ||
+            !SinmaiDetector.IsGameRoot(_settings.SinmaiGameRoot))
+        {
+            await SendAsync("toast", new { kind = "warning", message = "请先选择 Sinmai 游戏目录" });
+            return;
+        }
+
+        var id = GetString(payload, "id");
+        var chart = _charts.FirstOrDefault(item =>
+            item.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        if (chart is null)
+        {
+            await SendAsync("toast", new { kind = "warning", message = "请先刷新曲目索引" });
+            return;
+        }
+
+        var inventory = await new InventoryStore(_folder.RootPath).LoadAsync(CancellationToken.None);
+        if (!inventory.Charts.TryGetValue(chart.Id, out var record))
+        {
+            await SendAsync("toast", new { kind = "warning", message = "请先把该曲目下载到本地" });
+            return;
+        }
+
+        var source = Path.Combine(_folder.RootPath, record.Folder);
+        if (!Directory.Exists(source))
+        {
+            await SendAsync("toast", new { kind = "error", message = "本地曲目文件夹不存在" });
+            return;
+        }
+
+        await ConvertChartsToSinmaiAsync(new[] { (chart.Id, chart.Title, source) });
+    }
+
+    private async Task ConvertAllToSinmaiAsync()
+    {
+        if (!EnsureReady() || _folder is null || _operationRunning)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_settings.SinmaiGameRoot) ||
+            !SinmaiDetector.IsGameRoot(_settings.SinmaiGameRoot))
+        {
+            await SendAsync("toast", new { kind = "warning", message = "请先选择 Sinmai 游戏目录" });
+            return;
+        }
+
+        var inventory = await new InventoryStore(_folder.RootPath).LoadAsync(CancellationToken.None);
+        var items = new List<(string Id, string Title, string Source)>();
+        foreach (var (id, record) in inventory.Charts)
+        {
+            var source = Path.Combine(_folder.RootPath, record.Folder);
+            if (Directory.Exists(source))
+            {
+                items.Add((id, record.Title, source));
+            }
+        }
+
+        if (items.Count == 0)
+        {
+            await SendAsync("toast", new { kind = "info", message = "本地曲目库为空，请先下载曲目" });
+            return;
+        }
+
+        await ConvertChartsToSinmaiAsync(items);
+    }
+
+    private async Task ConvertChartsToSinmaiAsync(IReadOnlyList<(string Id, string Title, string Source)> items)
+    {
+        var template = AcbTemplatePath();
+        if (!File.Exists(template))
+        {
+            await SendAsync("toast", new { kind = "error", message = "缺少 ACB 模板文件（acb-template.acb）" });
+            return;
+        }
+
+        BeginOperation();
+        try
+        {
+            var installer = new SinmaiInstaller(template);
+            var settings = BuildSinmaiSettings();
+            var gameRoot = _settings.SinmaiGameRoot!;
+            var completed = 0;
+            var failed = 0;
+
+            foreach (var item in items)
+            {
+                _operation!.Token.ThrowIfCancellationRequested();
+                await SendAsync("operation", new
+                {
+                    stage = "convert",
+                    message = $"转换为 Sinmai 格式：{item.Title}",
+                    completed,
+                    total = items.Count
+                });
+
+                try
+                {
+                    var record = await installer.InstallAsync(
+                        gameRoot,
+                        settings,
+                        item.Source,
+                        item.Id,
+                        message => SendAsync("operation", new
+                        {
+                            stage = "convert",
+                            message = $"{item.Title} · {message}",
+                            completed,
+                            total = items.Count
+                        }),
+                        _operation!.Token);
+
+                    _settings.SinmaiInstalled.RemoveAll(r =>
+                        r.ChartId.Equals(item.Id, StringComparison.OrdinalIgnoreCase));
+                    _settings.SinmaiInstalled.Add(record);
+                    SettingsStore.Save(_settings);
+                    completed++;
+                    await SendAsync("sinmaiConverted", new
+                    {
+                        id = item.Id,
+                        musicId = record.MusicId,
+                        title = item.Title
+                    });
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    await SendAsync("toast", new
+                    {
+                        kind = "error",
+                        message = $"{item.Title} 转换失败：{ex.Message}"
+                    });
+                }
+            }
+
+            await SendAsync("operation", new
+            {
+                stage = "done",
+                message = $"Sinmai 转换完成：成功 {completed}，失败 {failed}",
+                completed,
+                total = items.Count,
+                succeeded = completed,
+                failed
+            });
+            await SendAsync("toast", new
+            {
+                kind = failed == 0 ? "success" : "warning",
+                message = failed == 0
+                    ? $"已转换 {completed} 首曲目到 Sinmai 新曲栏目"
+                    : $"转换完成 {completed} 首，{failed} 首失败"
+            });
+            await SendSinmaiStatusAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            await SendAsync("operation", new { stage = "cancelled", message = "已停止转换" });
+        }
+        catch (Exception ex)
+        {
+            await SendAsync("operation", new { stage = "error", message = ex.Message });
+            await SendAsync("toast", new { kind = "error", message = "转换失败：" + ex.Message });
+        }
+        finally
+        {
+            EndOperation();
         }
     }
 

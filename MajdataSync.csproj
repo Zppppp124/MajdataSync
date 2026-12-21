@@ -23,13 +23,35 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3351.48" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="third_party\MuConvert\MuConvert.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="AcbCore">
+      <HintPath>libs\AcbCore.dll</HintPath>
+    </Reference>
+    <Reference Include="YAXLib">
+      <HintPath>libs\YAXLib.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>
     <None Update="Web\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="libs\acb-template.acb" Link="acb-template.acb" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\app.ico" />
     <Compile Remove="MajdataSync.Tests\**\*.cs" />
     <None Remove="MajdataSync.Tests\**\*" />
     <Content Remove="MajdataSync.Tests\**\*" />
+    <Compile Remove="third_party\**\*.cs" />
+    <None Remove="third_party\**\*" />
+    <Content Remove="third_party\**\*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="third_party\MuConvert\LICENSE" Link="MuConvert.LICENSE" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

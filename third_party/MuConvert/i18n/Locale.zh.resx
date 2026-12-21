@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AssertionFailed" xml:space="preserve">
+    <value>很抱歉，MuConvert发生内部错误(AssertionFailed)。您可将问题报告至 https://github.com/MuNet-OSS/MuConvert/issues 。（{0}）</value>
+  </data>
+  <data name="InvalidKey" xml:space="preserve">
+    <value>使用了不合法的键位标记: {0}</value>
+  </data>
+  <data name="InvalidTouchArea" xml:space="preserve">
+    <value>使用了不合法的判定区标记: {0}</value>
+  </data>
+  <data name="NoDuration" xml:space="preserve">
+    <value>不能为Tap或Touch设置持续时间</value>
+  </data>
+  <data name="InvalidSlide" xml:space="preserve">
+    <value>星星定义不合法: {0}</value>
+  </data>
+  <data name="InvalidStraightSlideInMA2" xml:space="preserve">
+    <value>官方游戏不支持{0}这种，同键或相邻键之间的直线星星。这可能导致星星无法渲染、甚至游戏崩溃。</value>
+  </data>
+  <data name="InvalidVSlideInMA2" xml:space="preserve">
+    <value>官方游戏不支持{0}这种，终点与起点相同或位于起点正对面的v类（经过中心的折线）星星。这可能导致星星无法渲染、甚至游戏崩溃。</value>
+  </data>
+  <data name="InvalidThunderSlideInMA2" xml:space="preserve">
+    <value>官方游戏中，s/z/Wifi星星的终点必须在起点正对面，您现在的写法{0}不被游戏支持。这可能导致星星无法渲染、甚至游戏崩溃。</value>
+  </data>
+  <data name="InvalidLSlideInMA2" xml:space="preserve">
+    <value>官方游戏中，V类星星的转折点到终点的距离必须在2-4之间，且终点不能与起点重合，您现在的写法{0}不被游戏支持。这可能导致星星无法渲染、甚至游戏崩溃。</value>
+  </data>
+  <data name="MessageAt" xml:space="preserve">
+    <value>在</value>
+  </data>
+  <data name="MessageLine" xml:space="preserve">
+    <value>第{0}行</value>
+  </data>
+  <data name="MessageTimeAndBar" xml:space="preserve">
+    <value>第{0:W}小节({1:F2}秒)</value>
+  </data>
+  <data name="MessageTime" xml:space="preserve">
+    <value>第{0:F2}秒</value>
+  </data>
+  <data name="MessageBar" xml:space="preserve">
+    <value>第{0:W}小节</value>
+  </data>
+  <data name="MessageParsing" xml:space="preserve">
+    <value>解析 "{0}" 时</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>发生错误:</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>警告:</value>
+  </data>
+  <data name="Info" xml:space="preserve">
+    <value>信息:</value>
+  </data>
+  <data name="Debug" xml:space="preserve">
+    <value>调试:</value>
+  </data>
+  <data name="SimaiGrammarFailed" xml:space="preserve">
+    <value>解析Simai语法时失败！</value>
+  </data>
+  <data name="AbsoluteStepUsed" xml:space="preserve">
+    <value>谱面中使用了类似 {0} 这种“绝对时间步长”写法。对该特性的支持是实验性的，如遇问题，请考虑通过 https://github.com/MuNet-OSS/MuConvert/issues 报告给我们。</value>
+  </data>
+  <data name="ExtraModifiersIgnored" xml:space="preserve">
+    <value>不应出现或多余的修饰符: '{0}'。 已忽略。</value>
+  </data>
+  <data name="InvalidWaitTime" xml:space="preserve">
+    <value>对分别指定每段时长的多段星星，类似{0.5##...}的等待时间标记，应仅在第一段星星上出现。不合法的等待时间标记已被忽略。</value>
+  </data>
+  <data name="InstanceMultipleUsage" xml:space="preserve">
+    <value>Parser/Generator实例都只能使用一次，不能重复调用Parse和Generate方法！如果您需要转换多个谱面，请在每次转换前new一个新的Parser/Generator实例。</value>
+  </data>
+  <data name="InvalidMaidataFile" xml:space="preserve">
+    <value>不合法的maidata文件！输入的文件中不含 &amp; 标记，似乎不是一个maidata文件。</value>
+  </data>
+  <data name="InvalidMA2Sentence" xml:space="preserve">
+    <value>无法识别或不合法的MA2语句！</value>
+  </data>
+  <data name="InvalidMA2SentenceWarning" xml:space="preserve">
+    <value>无法识别的MA2语句，已忽略此语句。</value>
+  </data>
+  <data name="InvalidMA2HeaderSentenceAfterHeader" xml:space="preserve">
+    <value>不合法的MA2语句：在头段落结束后，再次出现了只能在头段落中出现的语句！</value>
+  </data>
+  <data name="NoBPMInMA2" xml:space="preserve">
+    <value>谱面中没有BPM语句，无法完成解析！</value>
+  </data>
+  <data name="UnsuppoertedMA2Version" xml:space="preserve">
+    <value>此MA2的版本尚不支持！目前仅支持MA2 1.02~1.05。</value>
+  </data>
+  <data name="WarnNonStdMA2Version" xml:space="preserve">
+    <value>遇到了非标准的MA2版本号: {0}</value>
+  </data>
+  <data name="NoNotesInChart" xml:space="preserve">
+    <value>谱面中没有音符！</value>
+  </data>
+  <data name="MA2NoteSentenceTooManyParam" xml:space="preserve">
+    <value>MA2语句中的参数超过所需数量！多余的参数已忽略。</value>
+  </data>
+  <data name="MA2MetZeroDenominator" xml:space="preserve">
+    <value>MET语句的分母为0！</value>
+  </data>
+  <data name="MA2CNSlideHasWait" xml:space="preserve">
+    <value>解析错误：MA2 CN___ 连接星星语句出现了非0的等待时间。</value>
+  </data>
+  <data name="MA2CNSlideNoPrevious" xml:space="preserve">
+    <value>解析错误：MA2 CN___ 连接星星，未能找到前一段的星星！</value>
+  </data>
+  <data name="StartNoBpm" xml:space="preserve">
+    <value>谱面开头没有指定BPM！已自动为您添加一个 ({0}) 在谱面开头。</value>
+  </data>
+  <data name="NoteTooNear" xml:space="preserve">
+    <value>此音符与前一个音符的相距时间小于384分音！受MA2语法限制，MA2所能表示的时间精度仅能达到1/384，因此您的这两个音符无法被精确表示、并且可能被生成为黄色双押。如果您需要的是“伪双押”，请使用"1`2"这种语法来表示伪双押，或确保错开一个384分音的时间。</value>
+  </data>
+  <data name="ExtenedFalseEach" xml:space="preserve">
+    <value>您使用了连续多个伪双押 ` 的语法。这并非Simai标准语法，但遵循其他制谱软件的行为，解释为错开时间更长的两个音符（每个 ` 错开128分音）。如果您并非有意为之，请检查您的输入以防输入错误。</value>
+  </data>
+  <data name="BreakExIn103" xml:space="preserve">
+    <value>谱面中含有MA2 1.03所不支持的特性（绝赞+保护套）。相关特性已被忽略、还原回非保护绝赞。</value>
+  </data>
+  <data name="BreakHoldOrSlideIn103" xml:space="preserve">
+    <value>谱面中含有MA2 1.03所不支持的特性（绝赞Hold或Slide）。相关特性已被忽略、还原回普通的版本。</value>
+  </data>
+  <data name="ConnectingSlideIn103" xml:space="preserve">
+    <value>谱面中含有MA2 1.03所不支持的特性（多段连接的星星）。仅留下第一段星星。</value>
+  </data>
+  <data name="SpecialTouchIn105" xml:space="preserve">
+    <value>谱面中含有MA2所不支持的特性（绝赞或保护Touch）。相关修饰符已被忽略。</value>
+  </data>
+  <data name="ExSlideIn105" xml:space="preserve">
+    <value>谱面中含有MA2所不支持的特性（保护套Slide）。相关修饰符已被忽略。</value>
+  </data>
+  <data name="AntlrUnknownError" xml:space="preserve">
+    <value>Simai解析器发生错误: {0}</value>
+  </data>
+  <data name="LexerNoViableAltException" xml:space="preserve">
+    <value>无法解析的字符: {0} (是不是手滑按错了？)，已忽略。</value>
+  </data>
+  <data name="LexerNoViableAltExceptionStrict" xml:space="preserve">
+    <value>无法解析的字符: {0} (是不是手滑按错了？)</value>
+  </data>
+  <data name="RecoverInlineExtraneousToken" xml:space="preserve">
+    <value>多余的符号: {0} (是不是手滑按错了？)，已忽略该符号。</value>
+  </data>
+  <data name="RecoverInlineExtraneousTokenStrict" xml:space="preserve">
+    <value>多余的符号: {0} (是不是手滑按错了？)</value>
+  </data>
+  <data name="RecoverInlineMissingToken" xml:space="preserve">
+    <value>在 {0} 前似乎缺失了符号 {1} (是不是漏打了？)，已尝试帮您补全。</value>
+  </data>
+  <data name="RecoverInlineMissingTokenStrict" xml:space="preserve">
+    <value>在 {0} 前似乎缺失了符号 {1} (是不是漏打了？)</value>
+  </data>
+  <data name="InputMismatchException" xml:space="preserve">
+    <value>遇到了不应在这里出现的符号: {0} ，这里应该出现的是 {1} </value>
+  </data>
+  <data name="NoViableAltException" xml:space="preserve">
+    <value>无法解析的谱面标记: {0} </value>
+  </data>
+  <data name="LaxTryfixReminder" xml:space="preserve">
+    <value>。出问题的音符已被丢弃。</value>
+  </data>
+  <data name="Fixed" xml:space="preserve">
+    <value>。已自动为您修复。</value>
+  </data>
+  <data name="FixModifiersOnHead" xml:space="preserve">
+    <value>对星星头的修饰符'{0}'，应该出现在键位号后、星星类型标记之前</value>
+  </data>
+  <data name="SimultaneousSlideHead" xml:space="preserve">
+    <value>检测到在星星头所在的时刻和位置，存在着其他星星头/Tap，这会造成游戏内的绝对无理。已自动为您修复（去除多余的星星头）。PS：如果您要编写同头星星，请使用类似"1-2*-3"而非"1-2/1-3"的写法，后者就会造成上面的情况。</value>
+  </data>
+  <data name="C2SUnknownNoteType" xml:space="preserve">
+    <value>C2S 中存在无法识别的音符类型: {0}</value>
+  </data>
+  <data name="C2SUnsupportedAirColor" xml:space="preserve">
+    <value>{0}处理{1}音符时，遇到了不支持的Air颜色: {2}。如果您能将这个谱面报告给我们（通过 https://github.com/MuNET-OSS/MuConvert/issues ）的话，我们会非常感谢！</value>
+  </data>
+  <data name="ChuGeneratorUnsupported" xml:space="preserve">
+    <value>无法将谱面转换为目标格式: {0}</value>
+  </data>
+</root>

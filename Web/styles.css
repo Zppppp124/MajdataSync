@@ -1403,6 +1403,82 @@ input[type="range"] {
   height: 13px;
 }
 
+.chart-sinmai {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 10px;
+  bottom: 81px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(251, 96, 153, 0.35);
+  border-radius: 50%;
+  background: rgba(7, 15, 23, 0.84);
+  color: #fb6099;
+  opacity: 0;
+  cursor: pointer;
+  transform: translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease, background 160ms ease;
+  backdrop-filter: blur(7px);
+}
+
+.chart-card:hover .chart-sinmai {
+  opacity: 1;
+  transform: none;
+}
+
+.chart-sinmai:hover {
+  background: #fb6099;
+  color: #071015;
+}
+
+.chart-sinmai svg {
+  width: 13px;
+  height: 13px;
+}
+
+.sinmai-notes {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sinmai-notes code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--cyan);
+  font-size: 12px;
+}
+
+.sinmai-notes strong {
+  color: var(--text);
+}
+
+.compact-input {
+  width: 110px;
+}
+
+.input-control {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(8, 16, 24, 0.7);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.input-control:focus {
+  outline: none;
+  border-color: var(--cyan);
+}
+
 .chart-card.downloaded {
   border-color: rgba(87, 220, 154, 0.14);
 }

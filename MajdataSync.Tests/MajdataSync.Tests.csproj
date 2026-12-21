@@ -10,5 +10,6 @@
   <ItemGroup>
     <ProjectReference Include="..\MajdataSync.csproj" />
     <Compile Update="Program.cs" />
+    <None Include="..\libs\acb-template.acb" Link="acb-template.acb" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

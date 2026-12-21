@@ -56,6 +56,7 @@
     difficultyFilters: [],
     selectedCharts: new Set(),
     gameStatus: null,
+    sinmaiStatus: null,
     gameSettings: null,
     onlineSources: [],
     onlineSourceTesting: false,
@@ -257,6 +258,9 @@
             <button class="chart-download" data-download="${escapeHtml(item.id)}" title="${item.downloaded ? '重新下载' : '下载此谱面'}" aria-label="下载">
               <span data-icon="${item.downloaded ? 'refresh-cw' : 'download'}"></span>
             </button>
+            ${item.downloaded ? `<button class="chart-sinmai" data-sinmai="${escapeHtml(item.id)}" title="转换为 Sinmai 谱面" aria-label="转换为 Sinmai">
+              <span data-icon="wand-sparkles"></span>
+            </button>` : ''}
           </div>
           <div class="chart-body">
             <h4 class="chart-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h4>
@@ -356,6 +360,27 @@
       </div>
       <div class="task-state-text">${statusText}</div>`;
     hydrateIcons(row);
+  }
+
+  function renderSinmaiStatus(payload) {
+    state.sinmaiStatus = payload;
+    const detected = !!payload.detected;
+    $('#sinmaiPathText').textContent = detected
+      ? payload.gameRoot
+      : (payload.error || '尚未选择 Sinmai 游戏目录');
+    $('#sinmaiHint').textContent = detected
+      ? (payload.aquaMaiInstalled
+          ? '已检测到 AquaMai，可直读本地曲绘与 MP4。'
+          : '未检测到 AquaMai；曲绘/ PV 直读需要 AquaMai，否则可能不显示。')
+      : '选择含 Sinmai.exe 或 Sinmai_Data\\StreamingAssets 的文件夹。';
+    if (payload.assetDir) $('#sinmaiAssetDir').value = payload.assetDir;
+    if (payload.versionName) $('#sinmaiVersionName').value = payload.versionName;
+    if (payload.versionId) $('#sinmaiVersionId').value = payload.versionId;
+    $('#sinmaiStatusLine').textContent = payload.installedCount
+      ? `已转换 ${payload.installedCount} 首曲目到 Sinmai。`
+      : '尚未转换任何曲目。';
+    $('#convertAllToSinmai').disabled = !detected;
+    $('#saveSinmaiSettings').disabled = !detected;
   }
 
   function renderGameStatus(payload) {
@@ -862,7 +887,7 @@
     bar.classList.add('show');
     $('#operationText').textContent = message || '正在处理';
     $('#operationCount').textContent = total ? `${completed || 0} / ${total}` : '';
-    $('#queueStage').textContent = stage === 'index' ? '读取索引' : stage === 'import' ? '导入解压' : '并行下载';
+    $('#queueStage').textContent = stage === 'index' ? '读取索引' : stage === 'import' ? '导入解压' : stage === 'convert' ? '转 Sinmai' : '并行下载';
     $('#queueCompleted').textContent = total ? `${completed || 0} / ${total}` : '—';
     $('#cancelOperation').disabled = false;
     if (total) state.operation = { total, completed: completed || 0 };
@@ -1208,6 +1233,15 @@
       requestSync(false, { chartId: download.dataset.download });
     });
     $('#chartGrid').addEventListener('click', (event) => {
+      const sinmai = event.target.closest('[data-sinmai]');
+      if (!sinmai) return;
+      if (!state.sinmaiStatus?.detected) {
+        showToast('请先在「游戏管理 · 转换为 Sinmai 谱面」中选择 Sinmai 目录', 'warning');
+        return;
+      }
+      post('convertToSinmai', { id: sinmai.dataset.sinmai });
+    });
+    $('#chartGrid').addEventListener('click', (event) => {
       const card = event.target.closest('.chart-card');
       if (!card || event.target.closest('button') || event.target.closest('label')) return;
       state.selectedCharts.has(card.dataset.id)
@@ -1306,6 +1340,27 @@
       post('importZip', { zipPath: state.zipPath });
     });
     $('#chooseGameFolder').addEventListener('click', () => post('chooseGameFolder'));
+    $('#chooseSinmaiFolder').addEventListener('click', () => post('chooseSinmaiFolder'));
+    $('#detectSinmaiFolder').addEventListener('click', () => post('detectSinmaiFolder'));
+    $('#saveSinmaiSettings').addEventListener('click', () => {
+      post('saveSinmaiSettings', {
+        assetDir: $('#sinmaiAssetDir').value,
+        versionName: $('#sinmaiVersionName').value,
+        versionId: Number($('#sinmaiVersionId').value || 28),
+        convertVideo: $('#sinmaiConvertVideo').checked,
+        enableLocalJacket: $('#sinmaiEnableLocalJacket').checked
+      });
+      showToast('Sinmai 设置已保存', 'success');
+    });
+    $('#convertAllToSinmai').addEventListener('click', () => {
+      if (!state.sinmaiStatus?.detected) {
+        showToast('请先选择 Sinmai 目录', 'warning');
+        return;
+      }
+      if (!confirm('把本地已下载的全部曲目转换到 Sinmai 新曲栏目，继续吗？')) return;
+      post('convertAllToSinmai');
+      switchView('tasks');
+    });
     $('#installGame').addEventListener('click', () => {
       if (!confirm('将下载完整 MajdataPlay 游戏包并解压到游戏目录，继续吗？')) return;
       post('installGame', { channel: $('#gameChannel').value });
@@ -1596,6 +1651,12 @@
           break;
         case 'gameStatus':
           renderGameStatus(payload);
+          break;
+        case 'sinmaiStatus':
+          renderSinmaiStatus(payload);
+          break;
+        case 'sinmaiConverted':
+          showToast(`已转换到 Sinmai：${payload.title}（music ${payload.musicId}）`, 'success');
           break;
         case 'skins':
           renderSkins(payload);

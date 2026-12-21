@@ -403,6 +403,88 @@
         </div>
         <div class="section-head">
           <div>
+            <div class="eyebrow">SINMAI CONVERTER</div>
+            <h3>转换为 Sinmai 谱面</h3>
+          </div>
+          <button class="button ghost" id="detectSinmaiFolder"><span data-icon="folder-search-2"></span> 自动识别</button>
+        </div>
+        <div class="game-layout">
+          <div class="settings-card">
+            <div class="settings-heading">
+              <div class="workflow-icon pink"><span data-icon="music-4"></span></div>
+              <div>
+                <h3>Sinmai 目录</h3>
+                <p id="sinmaiPathText">尚未选择 Sinmai 游戏目录</p>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Sinmai 游戏目录</strong>
+                <span id="sinmaiHint">选择含 Sinmai.exe 或 Sinmai_Data\StreamingAssets 的文件夹。</span>
+              </div>
+              <div class="inline-actions">
+                <button class="button ghost" id="chooseSinmaiFolder"><span data-icon="folder-open"></span> 选择目录</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>资产目录</strong>
+                <span>谱面写入的 StreamingAssets 子目录，默认 A900。</span>
+              </div>
+              <input class="input-control" id="sinmaiAssetDir" value="A900" />
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>版本号</strong>
+                <span>用于“按版本”分类，可自定义名称与数字 ID。</span>
+              </div>
+              <div class="inline-actions">
+                <input class="input-control compact-input" id="sinmaiVersionName" value="Majdata同步" />
+                <input class="input-control compact-input" id="sinmaiVersionId" type="number" value="28" />
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>PV 视频</strong>
+                <span>把 pv.mp4 写入 MovieData，并通过 AquaMai 直读。</span>
+              </div>
+              <label class="switch"><input type="checkbox" id="sinmaiConvertVideo" checked><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>本地曲绘</strong>
+                <span>自动开启 AquaMai 直读图片，让曲绘正常显示。</span>
+              </div>
+              <label class="switch"><input type="checkbox" id="sinmaiEnableLocalJacket" checked><span></span></label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>批量转换</strong>
+                <span id="sinmaiBatchHint">把本地已下载的全部曲目转换到 Sinmai 新曲栏目。</span>
+              </div>
+              <button class="button primary" id="convertAllToSinmai"><span data-icon="wand-sparkles"></span> 全部转换</button>
+            </div>
+            <button class="button ghost wide-button" id="saveSinmaiSettings"><span data-icon="save"></span> 保存 Sinmai 设置</button>
+          </div>
+          <div class="settings-card">
+            <div class="settings-heading">
+              <div class="workflow-icon cyan"><span data-icon="info"></span></div>
+              <div>
+                <h3>说明</h3>
+                <p>转换后曲目出现在 Sinmai 的“新曲”栏目。</p>
+              </div>
+            </div>
+            <ul class="sinmai-notes">
+              <li>自动把 maidata.txt 转成 MA2、音频转成 ACB/AWB。</li>
+              <li>归类到 <strong>新曲（genre 1）</strong>，并使用上面的自定义版本号。</li>
+              <li>曲绘写入 <code>AssetBundleImages/jacket</code>，PV 写入 <code>MovieData</code>。</li>
+              <li>会尝试自动开启 AquaMai 的本地曲绘 / MP4 直读开关。</li>
+              <li id="sinmaiStatusLine">尚未转换任何曲目。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="section-head">
+          <div>
             <div class="eyebrow">GAME SETTINGS</div>
             <h3>内置设置</h3>
           </div>

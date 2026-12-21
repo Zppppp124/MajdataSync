@@ -12,6 +12,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using MajdataSync;
+using MajdataSync.Sinmai;
 
 internal static class Program
 {
@@ -394,6 +395,7 @@ internal static class Program
                 !args[0].StartsWith("mirrorlimit:", StringComparison.OrdinalIgnoreCase) &&
                 !args[0].StartsWith("resume:", StringComparison.OrdinalIgnoreCase) &&
                 !args[0].StartsWith("route-test:", StringComparison.OrdinalIgnoreCase) &&
+                !args[0].StartsWith("sinmai:", StringComparison.OrdinalIgnoreCase) &&
                 !args[0].StartsWith("range-retry:", StringComparison.OrdinalIgnoreCase))
             {
                 if (args[0].StartsWith("installgame:", StringComparison.OrdinalIgnoreCase))
@@ -784,6 +786,14 @@ internal static class Program
                 Console.WriteLine("PASS: MajdataPlay online cache layout and Base64 SHA-256");
             }
 
+            if (args.Length == 1 && args[0].StartsWith("sinmai:", StringComparison.OrdinalIgnoreCase))
+            {
+                var root = Path.GetFullPath(args[0]["sinmai:".Length..]);
+                await TestSinmaiConversionAsync(root);
+                Console.WriteLine("PASS: Sinmai conversion wrote Music.xml, MA2, ACB/AWB, jacket, and 新曲 genre");
+                return 0;
+            }
+
             if (args.Length == 2 && args[0].StartsWith("gamedata:", StringComparison.OrdinalIgnoreCase))
             {
                 var gameRoot = Path.Combine(args[0]["gamedata:".Length..], "MajdataPlay");
@@ -1166,4 +1176,90 @@ internal static class Program
             throw new InvalidOperationException(message);
         }
     }
+
+    private static async Task TestSinmaiConversionAsync(string root)
+    {
+        Directory.CreateDirectory(root);
+        var game = Path.Combine(root, "SinmaiGame");
+        Directory.CreateDirectory(Path.Combine(game, "Sinmai_Data", "StreamingAssets", "A000", "music"));
+        File.WriteAllText(Path.Combine(game, "Sinmai.exe"), "");
+
+        // 源曲目：一个含两个难度的 maidata.txt、一个纯音 WAV、一张占位曲绘。
+        var source = Path.Combine(root, "source");
+        Directory.CreateDirectory(source);
+        File.WriteAllText(
+            Path.Combine(source, "maidata.txt"),
+            "&title=Test Song\n&artist=Tester\n&first=0\n" +
+            "&inote_3=(150){4}1,2,3,4,\n" +
+            "&inote_5=(150){4}1h[4:1],2,3,4,5,6,7,8,\n");
+        WriteSilentWav(Path.Combine(source, "track.wav"), seconds: 1, sampleRate: 44100);
+        File.WriteAllBytes(Path.Combine(source, "bg.jpg"), MinimalJpeg());
+
+        var template = Path.Combine(AppContext.BaseDirectory, "acb-template.acb");
+        Assert(File.Exists(template), "ACB template must be copied next to the test binary");
+
+        var installer = new SinmaiInstaller(template);
+        var settings = new SinmaiSettings { GameRoot = game };
+        var record = await installer.InstallAsync(
+            game, settings, source, "test-id", _ => Task.CompletedTask, CancellationToken.None);
+
+        var assetRoot = Path.Combine(game, "Sinmai_Data", "StreamingAssets", "A900");
+        var musicDir = Path.Combine(assetRoot, "music", $"music{record.MusicId:000000}");
+        var musicXml = Path.Combine(musicDir, "Music.xml");
+        Assert(File.Exists(musicXml), "Music.xml should be written");
+        var xml = File.ReadAllText(musicXml);
+        Assert(xml.Contains("<id>1</id>") && xml.Contains("<str>新曲</str>"),
+            "Music should be filed under 新曲 (genre 1)");
+        Assert(xml.Contains("<isEnable>true</isEnable>"), "At least one difficulty should be enabled");
+        // maidata 难度 3→ADV(01)、5→MST(03)，应分别生成对应 MA2。
+        Assert(File.Exists(Path.Combine(musicDir, $"{record.MusicId:000000}_01.ma2")),
+            "ADV MA2 should exist");
+        Assert(File.Exists(Path.Combine(musicDir, $"{record.MusicId:000000}_03.ma2")),
+            "MST MA2 should exist");
+        Assert(File.Exists(Path.Combine(assetRoot, "SoundData", $"music{record.MusicId:000000}.acb")),
+            "ACB should be written");
+        Assert(File.Exists(Path.Combine(assetRoot, "SoundData", $"music{record.MusicId:000000}.awb")),
+            "AWB should be written");
+        Assert(Directory.EnumerateFiles(Path.Combine(assetRoot, "AssetBundleImages", "jacket"), "ui_jacket_*").Any(),
+            "Jacket should be written");
+        Assert(File.Exists(Path.Combine(assetRoot, "musicVersion", "MusicVersion000028", "MusicVersion.xml")),
+            "Version entity should be written");
+
+        // 第二次安装应分配到不同的 id，避免覆盖。
+        var second = await installer.InstallAsync(
+            game, settings, source, "test-id-2", _ => Task.CompletedTask, CancellationToken.None);
+        Assert(second.MusicId != record.MusicId, "Second install should use a new music id");
+    }
+
+    private static void WriteSilentWav(string path, int seconds, int sampleRate)
+    {
+        var frames = seconds * sampleRate;
+        var dataSize = frames * 2; // mono 16-bit
+        using var stream = File.Create(path);
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8.ToArray());
+        writer.Write(36 + dataSize);
+        writer.Write("WAVE"u8.ToArray());
+        writer.Write("fmt "u8.ToArray());
+        writer.Write(16);
+        writer.Write((short)1); // PCM
+        writer.Write((short)1); // mono
+        writer.Write(sampleRate);
+        writer.Write(sampleRate * 2);
+        writer.Write((short)2);
+        writer.Write((short)16);
+        writer.Write("data"u8.ToArray());
+        writer.Write(dataSize);
+        // 简单正弦波，避免全静音被某些解码器拒绝。
+        for (var i = 0; i < frames; i++)
+        {
+            var value = (short)(Math.Sin(i * 2 * Math.PI * 440 / sampleRate) * 8000);
+            writer.Write(value);
+        }
+    }
+
+    private static byte[] MinimalJpeg() => Convert.FromBase64String(
+        "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0a" +
+        "HBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAA" +
+        "AAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AfwD/2Q==");
 }

@@ -146,6 +146,15 @@ internal sealed class AppSettings
     public string? StableGameRootPath { get; set; }
     public string? PrereleaseGameRootPath { get; set; }
     public List<string> GameDownloadMirrors { get; set; } = [];
+    public string? SinmaiGameRoot { get; set; }
+    public string SinmaiAssetDir { get; set; } = "A900";
+    public int SinmaiVersionId { get; set; } = 28;
+    public string SinmaiVersionName { get; set; } = "Majdata同步";
+    public int SinmaiGenreId { get; set; } = 1;
+    public int SinmaiMusicVersion { get; set; } = 22001;
+    public bool SinmaiConvertVideo { get; set; } = true;
+    public bool SinmaiEnableLocalJacket { get; set; } = true;
+    public List<Sinmai.SinmaiInstallRecord> SinmaiInstalled { get; set; } = [];
 }
 
 internal sealed class SyncRecord

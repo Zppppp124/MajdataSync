@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Vendored from https://github.com/MuNET-OSS/MuConvert (LGPL-3.0-or-later).
+    Re-targeted to net8.0 as a library and pre-generated ANTLR sources are checked in
+    (AntlrGen/*.cs) so the build does not require Java or the Antlr4BuildTasks toolchain.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>MuConvert</AssemblyName>
+    <RootNamespace>MuConvert</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;tools/**</DefaultItemExcludes>
+    <NoWarn>CS8632;CS0168;CS0219;CS8600;CS8602;CS8604;CS8618;CS8625;CS8619;CS8620;CS8622;CS8603;CS8601;CS8605;CS8606;CS8629;CS8765;CS8767;CS8610</NoWarn>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="i18n\Locale.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+      <LastGenOutput>Locale.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Update="i18n\Locale.zh.resx">
+      <DependentUpon>Locale.resx</DependentUpon>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Update="i18n\Locale.zh-Hant.resx">
+      <DependentUpon>Locale.resx</DependentUpon>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Update="i18n\Locale.ja.resx">
+      <DependentUpon>Locale.resx</DependentUpon>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Update="i18n\Locale.ko.resx">
+      <DependentUpon>Locale.resx</DependentUpon>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <Compile Update="i18n\Locale.Designer.cs">
+      <DesignTime>true</DesignTime>
+      <AutoGen>true</AutoGen>
+      <DependentUpon>Locale.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Antlr4.Runtime.Standard" Version="4.13.1" />
+    <PackageReference Include="DeepCloner" Version="0.10.4" />
+    <PackageReference Include="Rationals" Version="2.3.0" />
+  </ItemGroup>
+
+</Project>

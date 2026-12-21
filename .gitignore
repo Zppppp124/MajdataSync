@@ -1,6 +1,9 @@
 bin/
 obj/
 publish/
+publish-fixed/
+release-*/
+video/
 MajdataSync-win-x64/
 MajdataSync-win-x64-*.zip
 catalog-test/
