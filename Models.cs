@@ -136,7 +136,7 @@ internal sealed class AppSettings
     public bool AutoCheck { get; set; } = true;
     public bool FirstRunCompleted { get; set; }
     public string DownloadMode { get; set; } = "auto";
-    public bool UseMirrors { get; set; } = true;
+    public bool UseMirrors { get; set; } = false;
     public string StorageTarget { get; set; } = "both";
     public string GameDownloadSource { get; set; } = "github";
     public string GameDownloadRoute { get; set; } = "fast";
@@ -204,7 +204,7 @@ internal sealed class SyncRequest
     public bool IncludeVideo { get; set; } = true;
     public int Concurrency { get; set; } = 6;
     public string DownloadMode { get; set; } = "auto";
-    public bool UseMirrors { get; set; } = true;
+    public bool UseMirrors { get; set; } = false;
     public string StorageTarget { get; set; } = "both";
 }
 

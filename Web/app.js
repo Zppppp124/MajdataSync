@@ -68,7 +68,7 @@
     includeVideo: true,
     autoCheck: true,
     downloadMode: 'auto',
-    useMirrors: true,
+    useMirrors: false,
     storageTarget: 'both',
     chartTarget: 'stable',
     busy: false,
@@ -147,10 +147,16 @@
   function updateFolder(folder) {
     state.folder = folder;
     const ready = !!folder?.detected;
-    $('#pathValue').textContent = ready ? folder.rootPath : '尚未选择曲目目录';
+    if (state.chartTarget === 'sinmai') {
+      $('#pathValue').textContent = ready ? 'Sinmai 暂存库（自动管理）' : 'Sinmai 模式 · 待选目录';
+    } else {
+      $('#pathValue').textContent = ready ? folder.rootPath : '尚未选择曲目目录';
+    }
     $('#pathDot').classList.toggle('ok', ready);
     $('#settingsPath').textContent = ready ? folder.rootPath : '未识别';
-    $('#connectionText').textContent = ready ? '目录已连接' : '本地目录待识别';
+    $('#connectionText').textContent = ready
+      ? (state.chartTarget === 'sinmai' ? 'Sinmai 模式 · 已连接' : '目录已连接')
+      : '本地目录待识别';
     $('#connectionPill .status-dot').classList.toggle('ok', ready);
     $('#statLocal').textContent = ready ? formatNumber(folder.folderCount) : '—';
     if (!$('#chartTarget').value) {
@@ -372,7 +378,7 @@
       ? (payload.aquaMaiInstalled
           ? '已检测到 AquaMai，可直读本地曲绘与 MP4。'
           : '未检测到 AquaMai；曲绘/ PV 直读需要 AquaMai，否则可能不显示。')
-      : '选择含 Sinmai.exe 或 Sinmai_Data\\StreamingAssets 的文件夹。';
+      : '选中 Package 文件夹即可。';
     if (payload.assetDir) $('#sinmaiAssetDir').value = payload.assetDir;
     if (payload.versionName) $('#sinmaiVersionName').value = payload.versionName;
     if (payload.versionId) $('#sinmaiVersionId').value = payload.versionId;
@@ -1165,9 +1171,17 @@
       const labels = {
         stable: '置于稳定版',
         prerelease: '置于测试版',
-        both: '共存（两版）'
+        both: '共存（两版）',
+        sinmai: 'Sinmai 模式'
       };
       showToast('曲目下载位置：' + labels[state.chartTarget], 'success');
+      if (state.chartTarget === 'sinmai') {
+        if (!state.sinmaiStatus?.detected) {
+          showToast('Sinmai 模式：请先在游戏管理里选择 Sinmai 的 Package 文件夹', 'warning');
+          switchView('game');
+        }
+        return;
+      }
       if (state.chartTarget === 'prerelease' && !state.gameStatus?.prereleaseRoot) {
         post('chooseChartFolder', { channel: 'prerelease' });
       } else if (state.chartTarget !== 'prerelease' && !state.gameStatus?.stableRoot) {
@@ -1175,6 +1189,10 @@
       }
     });
     $('#chooseChartFolder').addEventListener('click', () => {
+      if ($('#chartTarget').value === 'sinmai') {
+        post('chooseSinmaiFolder');
+        return;
+      }
       const target = $('#chartTarget').value === 'prerelease' &&
                      !state.gameStatus?.prereleaseRoot
         ? 'prerelease'
@@ -1560,7 +1578,11 @@
         case 'chartTarget':
           state.chartTarget = payload.target || 'stable';
           $('#chartTarget').value = state.chartTarget;
-          if (payload.folder) {
+          if (state.chartTarget === 'sinmai') {
+            $('#connectionText').textContent = state.sinmaiStatus?.detected
+              ? 'Sinmai 模式 · 已连接'
+              : 'Sinmai 模式 · 待选目录';
+          } else if (payload.folder) {
             $('#connectionText').textContent = '曲目目标已连接';
           }
           break;
@@ -1569,7 +1591,7 @@
           state.includeVideo = payload.includeVideo !== false;
           state.autoCheck = payload.autoCheck === true;
           state.downloadMode = payload.downloadMode || 'auto';
-          state.useMirrors = payload.useMirrors !== false;
+          state.useMirrors = payload.useMirrors === true;
           state.storageTarget = payload.storageTarget || 'both';
           updateNetworkModeUi();
           $('#concurrencyRange').value = state.concurrency;

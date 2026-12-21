@@ -32,21 +32,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          name: Majdata Sync v1.12.0
+          name: Majdata Sync v1.13.0
           body: |
-            ## Majdata Sync v1.12.0
+            ## Majdata Sync v1.13.0
 
             本次发布包含完整的 Windows x64 自包含版本，无需单独安装 .NET。
 
             ### 本次重点
 
-            - **稳定版改为 MajdataHub 同款 CNB 仓库逐文件下载**：使用官方清单与 SHA-256 校验，5 个文件并发。
-            - **解决稳定版约 300 MB 断流重来**：不再依赖单个 323 MB ZIP；已完成的文件会直接跳过。
-            - **曲目搜索增加难度筛选**：BASIC、ADVANCED、EXPERT、MASTER、RE:MASTER、其他难度，并可继续选择数字等级。
-            - **测试版继续使用 Fast 加速**：默认 `ghfast.top`，单次网络波动优先重连当前线路，连续失败后才切换候选。
-            - **每首曲目完成即入库**：批量下载中断后再次同步只补缺失或变化的曲目。
-            - **版本目录独立**：稳定版、测试版可分别记忆目录；切换、更新不会覆盖 `MaiCharts`、`Skins`、`Cache`、成绩、日志和设置。
-            - **图文说明书**：新增 1.12.0 离线 HTML 手册和实拍截图包。
+            - **新增「转换为 Sinmai 谱面」功能**：把已下载的 Majdata 曲目一键转换并安装进 Sinmai（maimai DX 模拟器），出现在游戏的「新曲」栏目。
+            - **自带转换器，不依赖 MaiChartManager**：Simai → MA2（内置开源 MuConvert）、音频 → ACB/AWB（HCA 编码封装）、曲绘/PV 直读，全程本地完成。
+            - **下载位置新增「Sinmai 模式」**：无需 MajdataPlay，选好 Sinmai 的 Package 文件夹即可直接下载并自动转换入库。
+            - **修正 Music.xml 结构**：固定输出 6 个难度节点，与游戏/MaiChartManager 解析器一致，避免加载时空引用报错。
+            - **优先使用加速镜像默认关闭**：默认走主站，需要时可手动开启镜像加速。
 
             ### 图文说明
 
@@ -56,11 +54,11 @@ jobs:
 
             ### 附件
 
-            - 主程序：`MajdataSync-win-x64-v1.12.0.zip`
+            - 主程序：`MajdataSync-win-x64-v1.13.0.zip`
             - 离线图文说明书：`MajdataSync-Manual.html`
             - 实拍截图包：`MajdataSync-Screenshots.zip`
 
-            > 稳定版固定使用 CNB 逐文件下载，不会再因单个大 ZIP 在 300 MB 断流而整体重来。
+            > Sinmai 转换会复用 AquaMai 的本地曲绘/PV 直读能力，自动开启相关开关。
           files: |
             ${{ env.RELEASE_ASSET }}
             MajdataSync-Manual.html

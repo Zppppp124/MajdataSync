@@ -12,13 +12,13 @@
 
 > 给喜欢的谱面，点一个大大的赞吧。
 
-## 1.12.0 更新
+## 1.13.0 更新
 
-- 稳定版改为 MajdataHub 同款 CNB 仓库逐文件并发下载，每个文件独立校验。
-- 不再依赖单个 323 MB 稳定版 ZIP，避免下载到 300 MB 断流时整体重来。
-- 曲目搜索加入难度分类与数字等级筛选，覆盖 BASIC、ADVANCED、EXPERT、MASTER、RE:MASTER 和其他难度。
-- 测试版继续使用 Fast 整包加速，默认 `ghfast.top`；单次网络波动优先重连当前线路。
-- 高级设置、皮肤、在线缓存、日期更新和批量勾选下载保持可用。
+- 新增「转换为 Sinmai 谱面」：把已下载的 Majdata 曲目一键转换并安装进 Sinmai（maimai DX 模拟器），出现在游戏「新曲」栏目。
+- 自带转换器，不依赖 MaiChartManager：Simai → MA2、音频 → ACB/AWB、曲绘/PV 直读，全程本地完成。
+- 下载位置新增「Sinmai 模式」：无需 MajdataPlay，选好 Sinmai 的 Package 文件夹即可直接下载并自动转换入库。
+- 修正 Music.xml 结构：固定输出 6 个难度节点，与游戏/MaiChartManager 解析器一致。
+- 优先使用加速镜像默认关闭，默认走主站，需要时可手动开启。
 
 ## 图文一览
 
@@ -60,9 +60,9 @@
 
 ## 下载
 
-当前版本：**v1.12.0**
+当前版本：**v1.13.0**
 
-[**下载 Windows x64 自包含版本**](https://github.com/Zppppp124/MajdataSync/releases/download/v1.12.0/MajdataSync-win-x64-v1.12.0.zip) · [离线 HTML 使用说明书](docs/MajdataSync-Manual.html) · [查看全部版本](https://github.com/Zppppp124/MajdataSync/releases)
+[**下载 Windows x64 自包含版本**](https://github.com/Zppppp124/MajdataSync/releases/download/v1.13.0/MajdataSync-win-x64-v1.13.0.zip) · [离线 HTML 使用说明书](docs/MajdataSync-Manual.html) · [查看全部版本](https://github.com/Zppppp124/MajdataSync/releases)
 
 Windows 10/11 可直接运行，无需单独安装 .NET。程序界面使用 WebView2，大多数 Windows 10/11 已预装该运行时。
 

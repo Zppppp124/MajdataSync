@@ -53,7 +53,7 @@
 
       <div class="sidebar-foot">
         <a href="#" id="siteLink" class="site-link">majdata.net <span data-icon="arrow-up-right"></span></a>
-        <span>本地同步工具 · v1.12.0</span>
+        <span>本地同步工具 · v1.13.0</span>
       </div>
     </aside>
 
@@ -77,6 +77,7 @@
             <option value="stable">置于稳定版</option>
             <option value="prerelease">置于测试版</option>
             <option value="both">共存（两版）</option>
+            <option value="sinmai">Sinmai 模式</option>
           </select>
           <button class="icon-button" id="chooseChartFolder" title="设置曲目目标目录" aria-label="设置曲目目标目录"><span data-icon="folder-search-2"></span></button>
           <button class="button ghost" id="refreshIndex">
@@ -419,8 +420,8 @@
             </div>
             <div class="setting-row">
               <div>
-                <strong>Sinmai 游戏目录</strong>
-                <span id="sinmaiHint">选择含 Sinmai.exe 或 Sinmai_Data\StreamingAssets 的文件夹。</span>
+                <strong>Sinmai 目录</strong>
+                <span id="sinmaiHint">选中 Package 文件夹即可。</span>
               </div>
               <div class="inline-actions">
                 <button class="button ghost" id="chooseSinmaiFolder"><span data-icon="folder-open"></span> 选择目录</button>
@@ -632,7 +633,7 @@
                 <strong>优先使用加速镜像</strong>
                 <small>maj-3 / maj-2 / maj-1，失败时自动回退主站</small>
               </span>
-              <input type="checkbox" id="useMirrors" checked>
+              <input type="checkbox" id="useMirrors">
               <span class="switch"></span>
             </label>
             <label class="switch-row">

@@ -323,13 +323,28 @@ internal sealed class AppController : IDisposable
         var target = GetString(payload, "target");
         if (target.Length > 0)
         {
-            _settings.ChartTarget = target is "prerelease" or "both" ? target : "stable";
+            _settings.ChartTarget = target is "prerelease" or "both" or "sinmai" ? target : "stable";
         }
+
+        if (IsSinmaiMode &&
+            (string.IsNullOrWhiteSpace(_settings.SinmaiGameRoot) ||
+             !SinmaiDetector.IsGameRoot(_settings.SinmaiGameRoot)))
+        {
+            await SendAsync("toast", new
+            {
+                kind = "warning",
+                message = "Sinmai 模式需要先在游戏管理里选择 Sinmai 目录（选中 Package 文件夹）。"
+            });
+        }
+
         var folder = ResolveChartFolder();
         if (folder is not null)
         {
             _folder = folder;
-            _settings.LastRootPath = folder.RootPath;
+            if (!IsSinmaiMode)
+            {
+                _settings.LastRootPath = folder.RootPath;
+            }
             SettingsStore.Save(_settings);
             await RefreshDashboardAsync();
             await LoadCatalogAfterFolderChangeAsync();
@@ -382,6 +397,11 @@ internal sealed class AppController : IDisposable
 
     private FolderInfo? ResolveChartFolder()
     {
+        if (IsSinmaiMode)
+        {
+            return BuildSinmaiStagingFolder();
+        }
+
         var stable = StableGameRoot is { } stableRoot
             ? FolderDetector.DetectFrom(stableRoot)
             : null;
@@ -426,6 +446,57 @@ internal sealed class AppController : IDisposable
                    StringComparison.OrdinalIgnoreCase)
             ? prerelease
             : stable;
+    }
+
+    // Sinmai 模式：下载不依赖 MajdataPlay，曲目先落到应用托管的暂存目录，
+    // 曲库/去重/目录状态都照常工作，下载完成后再转换进 Sinmai。
+    private bool IsSinmaiMode =>
+        _settings.ChartTarget.Equals("sinmai", StringComparison.OrdinalIgnoreCase);
+
+    private string SinmaiStagingRoot => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "MajdataSync",
+        "sinmai-library",
+        "Original");
+
+    private FolderInfo? BuildSinmaiStagingFolder()
+    {
+        var root = SinmaiStagingRoot;
+        Directory.CreateDirectory(root);
+        var chartsRoot = Directory.GetParent(root)?.FullName ?? root;
+        var folders = 0;
+        var synced = 0;
+        try
+        {
+            foreach (var dir in Directory.EnumerateDirectories(root))
+            {
+                if (Path.GetFileName(dir).StartsWith('.'))
+                {
+                    continue;
+                }
+
+                folders++;
+                if (File.Exists(Path.Combine(dir, ".majdata-sync.json")) ||
+                    File.Exists(Path.Combine(dir, "id")))
+                {
+                    synced++;
+                }
+            }
+        }
+        catch
+        {
+            // 统计仅用于展示。
+        }
+
+        return new FolderInfo
+        {
+            RootPath = root,
+            ChartsRoot = chartsRoot,
+            GameRoot = chartsRoot,
+            DetectedAutomatically = false,
+            ExistingChartFolders = folders,
+            SyncedChartFolders = synced
+        };
     }
 
     private async Task EnableAutoCheckAsync()
@@ -1650,7 +1721,8 @@ internal sealed class AppController : IDisposable
                         return;
                     }
 
-                    if (_folder is not null && request.StorageTarget is "both" or "cache")
+                    // Sinmai 模式下暂存目录就是目标，不写 MajdataPlay 在线缓存。
+                    if (!IsSinmaiMode && _folder is not null && request.StorageTarget is "both" or "cache")
                     {
                         await SendAsync("task", new
                         {
@@ -1667,7 +1739,7 @@ internal sealed class AppController : IDisposable
                             _operation.Token);
                     }
 
-                    if (_folder is not null && request.StorageTarget == "cache")
+                    if (!IsSinmaiMode && _folder is not null && request.StorageTarget == "cache")
                     {
                         Directory.Delete(Path.Combine(_folder.RootPath, record.Folder), recursive: true);
                         record.Folder = Path.GetRelativePath(
@@ -1675,7 +1747,8 @@ internal sealed class AppController : IDisposable
                             OnlineCacheWriter.CacheFolder(_folder, chart.Hash));
                     }
 
-                    if (secondaryFolder is not null &&
+                    if (!IsSinmaiMode &&
+                        secondaryFolder is not null &&
                         secondaryInventory is not null &&
                         secondaryStore is not null)
                     {
@@ -1735,13 +1808,29 @@ internal sealed class AppController : IDisposable
                         inventoryLock.Release();
                     }
 
+                    if (IsSinmaiMode)
+                    {
+                        await ConvertOneToSinmaiAsync(
+                            chart,
+                            Path.Combine(_folder.RootPath, record.Folder),
+                            subtitle => SendAsync("task", new
+                            {
+                                id = chart.Id,
+                                state = "downloading",
+                                title = chart.Title,
+                                subtitle,
+                                progress = 1.0
+                            }),
+                            _operation.Token);
+                    }
+
                     Interlocked.Increment(ref successful);
                     await SendAsync("task", new
                     {
                         id = chart.Id,
                         state = "done",
                         title = chart.Title,
-                        subtitle = "已写入 " + record.Folder,
+                        subtitle = IsSinmaiMode ? "已转换到 Sinmai 新曲栏目" : "已写入 " + record.Folder,
                         progress = 1.0
                     });
                     await SendAsync("chartUpdated", new { id = chart.Id, downloaded = true });
@@ -1781,10 +1870,11 @@ internal sealed class AppController : IDisposable
             await Task.WhenAll(tasks);
             inventory.LastSyncAt = DateTimeOffset.Now;
             await store.SaveAsync(inventory, CancellationToken.None);
+            var verb = IsSinmaiMode ? "转换到 Sinmai" : "下载";
             await SendAsync("operation", new
             {
                 stage = "done",
-                message = $"同步完成：成功 {successful}，跳过 {skipped}，失败 {failed}",
+                message = $"{verb}完成：成功 {successful}，跳过 {skipped}，失败 {failed}",
                 completed = selected.Count,
                 total = selected.Count,
                 succeeded = successful,
@@ -1795,7 +1885,9 @@ internal sealed class AppController : IDisposable
             {
                 kind = failed == 0 ? "success" : "warning",
                 message = failed == 0
-                    ? $"已完成 {successful} 首曲目的下载"
+                    ? (IsSinmaiMode
+                        ? $"已完成 {successful} 首曲目转换到 Sinmai 新曲栏目"
+                        : $"已完成 {successful} 首曲目的下载")
                     : $"完成 {successful} 首，{failed} 首失败"
             });
             await RefreshDashboardAsync();
@@ -2002,7 +2094,7 @@ internal sealed class AppController : IDisposable
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
-            Title = "选择 Sinmai 游戏目录（含 Sinmai.exe 或 Sinmai_Data 的文件夹）",
+            Title = "选择 Sinmai 的 Package 文件夹",
             Multiselect = false,
             InitialDirectory = _settings.SinmaiGameRoot ??
                                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
@@ -2018,7 +2110,7 @@ internal sealed class AppController : IDisposable
             await SendAsync("toast", new
             {
                 kind = "error",
-                message = "没有识别到 Sinmai 目录。请选择包含 Sinmai.exe 或 Sinmai_Data\\StreamingAssets 的文件夹。"
+                message = "没有识别到 Sinmai 目录。请选中包含 Sinmai.exe 的 Package 文件夹。"
             });
             return;
         }
@@ -2161,6 +2253,47 @@ internal sealed class AppController : IDisposable
         }
 
         await ConvertChartsToSinmaiAsync(items);
+    }
+
+    // 单首转换（供下载流程在 Sinmai 模式下直接调用，失败会抛出异常）。
+    private async Task<SinmaiInstallRecord> ConvertOneToSinmaiAsync(
+        ChartItem chart,
+        string sourceFolder,
+        Func<string, Task> report,
+        CancellationToken cancellationToken)
+    {
+        var template = AcbTemplatePath();
+        if (!File.Exists(template))
+        {
+            throw new InvalidOperationException("缺少 ACB 模板文件（acb-template.acb）");
+        }
+
+        if (string.IsNullOrWhiteSpace(_settings.SinmaiGameRoot) ||
+            !SinmaiDetector.IsGameRoot(_settings.SinmaiGameRoot))
+        {
+            throw new InvalidOperationException("请先在游戏管理里选择 Sinmai 目录（选中 Package 文件夹）");
+        }
+
+        var installer = new SinmaiInstaller(template);
+        var record = await installer.InstallAsync(
+            _settings.SinmaiGameRoot,
+            BuildSinmaiSettings(),
+            sourceFolder,
+            chart.Id,
+            report,
+            cancellationToken);
+
+        _settings.SinmaiInstalled.RemoveAll(r =>
+            r.ChartId.Equals(chart.Id, StringComparison.OrdinalIgnoreCase));
+        _settings.SinmaiInstalled.Add(record);
+        SettingsStore.Save(_settings);
+        await SendAsync("sinmaiConverted", new
+        {
+            id = chart.Id,
+            musicId = record.MusicId,
+            title = chart.Title
+        });
+        return record;
     }
 
     private async Task ConvertChartsToSinmaiAsync(IReadOnlyList<(string Id, string Title, string Source)> items)
@@ -2760,7 +2893,7 @@ internal sealed class AppController : IDisposable
         return SendAsync("state", new AppStatus
         {
             OperationRunning = _operationRunning,
-            Version = "1.12.0",
+            Version = "1.13.0",
             Site = ChartApi.SiteUrl
         });
     }
@@ -2785,10 +2918,21 @@ internal sealed class AppController : IDisposable
             return true;
         }
 
+        if (IsSinmaiMode)
+        {
+            _folder = BuildSinmaiStagingFolder();
+            if (_folder is not null)
+            {
+                return true;
+            }
+        }
+
         _ = SendAsync("toast", new
         {
             kind = "warning",
-            message = "请先选择 Majdata 的 Original 文件夹"
+            message = IsSinmaiMode
+                ? "Sinmai 模式需要先在游戏管理里选择 Sinmai 目录"
+                : "请先选择 Majdata 的 Original 文件夹"
         });
         return false;
     }
@@ -2872,6 +3016,14 @@ internal sealed class AppController : IDisposable
         SyncInventory inventory,
         SyncRequest request)
         => SelectCharts(charts, inventory, request);
+
+    public FolderInfo? ResolveChartFolderForTest(string chartTarget)
+    {
+        _settings.ChartTarget = chartTarget;
+        return ResolveChartFolder();
+    }
+
+    public string SinmaiStagingRootForTest => SinmaiStagingRoot;
 
     public static object[] BuildDifficultyFiltersForTest(IEnumerable<ChartItem> charts)
         => BuildDifficultyFilters(charts);

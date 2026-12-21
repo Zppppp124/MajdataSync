@@ -396,6 +396,7 @@ internal static class Program
                 !args[0].StartsWith("resume:", StringComparison.OrdinalIgnoreCase) &&
                 !args[0].StartsWith("route-test:", StringComparison.OrdinalIgnoreCase) &&
                 !args[0].StartsWith("sinmai:", StringComparison.OrdinalIgnoreCase) &&
+                !args[0].StartsWith("sinmaimode:", StringComparison.OrdinalIgnoreCase) &&
                 !args[0].StartsWith("range-retry:", StringComparison.OrdinalIgnoreCase))
             {
                 if (args[0].StartsWith("installgame:", StringComparison.OrdinalIgnoreCase))
@@ -791,6 +792,18 @@ internal static class Program
                 var root = Path.GetFullPath(args[0]["sinmai:".Length..]);
                 await TestSinmaiConversionAsync(root);
                 Console.WriteLine("PASS: Sinmai conversion wrote Music.xml, MA2, ACB/AWB, jacket, and 新曲 genre");
+                return 0;
+            }
+
+            if (args.Length == 1 && args[0].StartsWith("sinmaimode:", StringComparison.OrdinalIgnoreCase))
+            {
+                using var controller = new AppController(null);
+                var folder = controller.ResolveChartFolderForTest("sinmai");
+                Assert(folder is not null, "Sinmai mode should provide a staging folder even without MajdataPlay");
+                Assert(Directory.Exists(folder!.RootPath), "Sinmai staging folder should exist");
+                Assert(folder.RootPath.Equals(controller.SinmaiStagingRootForTest, StringComparison.OrdinalIgnoreCase),
+                    "Sinmai mode should resolve to the staging root");
+                Console.WriteLine($"PASS: Sinmai mode resolves staging folder {folder.RootPath}");
                 return 0;
             }
 
